@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "Minimalist Todo",
+    "slug": "minimalist-todo",
+    "version": "1.0.0",
+    "sdkVersion": "54.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "backgroundColor": "#000000"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "android": {
+      "package": "com.minimalist.todo",
+      "softwareKeyboardLayoutMode": "pan"
+    },
+    "platforms": [
+      "android"
+    ],
+    "extra": {
+      "apiUrl": "http://192.168.1.9:3000/api"
+    },
+    "plugins": [
+      "expo-asset",
+      "expo-font"
+    ]
+  }
+}
