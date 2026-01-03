@@ -3,7 +3,7 @@ import Constants from 'expo-constants';
 
 // API URL Configuration
 // Priority: 1. Expo config extra, 2. Default for Android emulator
-const API_BASE_URL = Constants.expoConfig?.extra?.apiUrl || 'http://10.0.2.2:3000/api';
+const API_BASE_URL = Constants.expoConfig?.extra?.apiUrl 
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -45,11 +45,12 @@ export const todoApi = {
   createTodo: (title, category) => api.post('/todos', { title, category }),
   toggleTodo: (id) => api.patch(`/todos/${id}/toggle`),
   deleteTodo: (id) => api.delete(`/todos/${id}`),
+  deleteCategory: (category) => api.delete(`/todos/category/${encodeURIComponent(category)}`),
 };
 
 // Progress API
 export const progressApi = {
-  getStats: () => api.get('/progress/stats'),
+  getStats: (category) => api.get('/progress/stats', { params: category ? { category } : {} }),
   getHeatmap: () => api.get('/progress/heatmap'),
   getStreak: () => api.get('/progress/streak'),
   getCodingHours: () => api.get('/progress/coding-hours'),

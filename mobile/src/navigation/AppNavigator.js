@@ -16,8 +16,8 @@ const AppNavigator = () => {
         screenOptions={{
           headerShown: false,
           cardStyle: { backgroundColor: '#000000' },
-          ...TransitionPresets.SlideFromRightIOS,
           gestureEnabled: true,
+          ...TransitionPresets.SlideFromRightIOS,
         }}
       >
         <Stack.Screen name="Home" component={HomeScreen} />
@@ -26,9 +26,7 @@ const AppNavigator = () => {
         <Stack.Screen 
           name="AddTodo" 
           component={AddTodoScreen}
-          options={{
-            ...TransitionPresets.ModalSlideFromBottomIOS,
-          }}
+          options={TransitionPresets.ModalSlideFromBottomIOS}
         />
       </Stack.Navigator>
     </NavigationContainer>
@@ -36,4 +34,3 @@ const AppNavigator = () => {
 };
 
 export default AppNavigator;
-

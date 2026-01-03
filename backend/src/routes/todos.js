@@ -131,5 +131,22 @@ router.delete('/:id', async (req, res) => {
   }
 });
 
+// Delete all todos in a category
+router.delete('/category/:name', async (req, res) => {
+  try {
+    const { name } = req.params;
+
+    const result = await Todo.deleteMany({ category: name });
+    
+    res.json({ 
+      message: `Deleted ${result.deletedCount} todos from category "${name}"`,
+      deletedCount: result.deletedCount
+    });
+  } catch (error) {
+    console.error('Error deleting category:', error);
+    res.status(500).json({ error: 'Failed to delete category' });
+  }
+});
+
 module.exports = router;
 

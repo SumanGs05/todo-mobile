@@ -1,7 +1,6 @@
-import React, { useCallback } from 'react';
-import { View, FlatList, StyleSheet, Text, TouchableOpacity, RefreshControl, ActivityIndicator } from 'react-native';
+import React, { useCallback, useMemo } from 'react';
+import { View, FlatList, StyleSheet, Text, Pressable, RefreshControl, ActivityIndicator, Animated } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { MotiView } from 'moti';
 import Svg, { Path } from 'react-native-svg';
 import { useTodo } from '../context/TodoContext';
 import TodoItem from '../components/TodoItem';
@@ -10,7 +9,16 @@ import { colors, fonts, fontSizes, spacing } from '../constants/theme';
 
 const TodoListScreen = ({ navigation, route }) => {
   const { category } = route.params;
-  const { todos, loading, fetchTodosByCategory, toggleTodo } = useTodo();
+  const { todos, loading, fetchTodosByCategory, toggleTodo, deleteTodo } = useTodo();
+  const headerAnim = React.useRef(new Animated.Value(0)).current;
+
+  React.useEffect(() => {
+    Animated.timing(headerAnim, {
+      toValue: 1,
+      duration: 350,
+      useNativeDriver: true,
+    }).start();
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -18,9 +26,13 @@ const TodoListScreen = ({ navigation, route }) => {
     }, [fetchTodosByCategory, category])
   );
 
-  const handleComplete = useCallback((todoId) => {
+  const handleToggle = useCallback((todoId) => {
     toggleTodo(todoId);
   }, [toggleTodo]);
+
+  const handleDelete = useCallback((todoId) => {
+    deleteTodo(todoId);
+  }, [deleteTodo]);
 
   const handleBack = useCallback(() => {
     navigation.goBack();
@@ -30,36 +42,40 @@ const TodoListScreen = ({ navigation, route }) => {
     <TodoItem
       todo={item}
       index={index}
-      onComplete={handleComplete}
+      onToggle={handleToggle}
+      onDelete={handleDelete}
     />
-  ), [handleComplete]);
+  ), [handleToggle, handleDelete]);
 
   const keyExtractor = useCallback((item) => item._id, []);
 
   const ListEmptyComponent = useCallback(() => (
     <View style={styles.emptyContainer}>
-      <Text style={styles.emptyText}>No tasks in {category}</Text>
-      <Text style={styles.emptySubtext}>Double-tap to complete tasks</Text>
+      <Text style={styles.emptyText}>No todos yet</Text>
+      <Text style={styles.emptySubtext}>Tap + to add todos</Text>
     </View>
-  ), [category]);
+  ), []);
 
-  const sortedTodos = [...todos].sort((a, b) => {
-    if (a.completed !== b.completed) return a.completed ? 1 : -1;
-    return new Date(b.createdAt) - new Date(a.createdAt);
-  });
+  const sortedTodos = useMemo(() => {
+    return [...todos].sort((a, b) => {
+      if (a.completed !== b.completed) return a.completed ? 1 : -1;
+      return new Date(b.createdAt) - new Date(a.createdAt);
+    });
+  }, [todos]);
+
+  const completedCount = todos.filter(t => t.completed).length;
 
   return (
     <View style={styles.container}>
-      <MotiView
-        from={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ type: 'timing', duration: 400 }}
-        style={styles.header}
+      <Animated.View 
+        style={[
+          styles.header,
+          { opacity: headerAnim }
+        ]}
       >
-        <TouchableOpacity
+        <Pressable
           onPress={handleBack}
-          activeOpacity={0.7}
-          style={styles.backButton}
+          style={({ pressed }) => [styles.backButton, pressed && { opacity: 0.6 }]}
         >
           <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
             <Path
@@ -70,43 +86,55 @@ const TodoListScreen = ({ navigation, route }) => {
               strokeLinejoin="round"
             />
           </Svg>
-        </TouchableOpacity>
+        </Pressable>
 
-        <MotiView
-          from={{ opacity: 0, translateX: -10 }}
-          animate={{ opacity: 1, translateX: 0 }}
-          transition={{ type: 'timing', duration: 400, delay: 100 }}
+        <Animated.View
+          style={{
+            transform: [{
+              translateX: headerAnim.interpolate({
+                inputRange: [0, 1],
+                outputRange: [-10, 0],
+              })
+            }]
+          }}
         >
           <Text style={styles.title}>{category}</Text>
-        </MotiView>
-      </MotiView>
+          {todos.length > 0 && (
+            <Text style={styles.subtitle}>{completedCount}/{todos.length} done</Text>
+          )}
+        </Animated.View>
+      </Animated.View>
 
-      {loading && todos.length === 0 && (
+      {loading && todos.length === 0 ? (
         <View style={styles.loadingContainer}>
           <ActivityIndicator color={colors.primary} size="small" />
         </View>
+      ) : (
+        <FlatList
+          data={sortedTodos}
+          renderItem={renderTodo}
+          keyExtractor={keyExtractor}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          ListEmptyComponent={ListEmptyComponent}
+          refreshControl={
+            <RefreshControl
+              refreshing={loading && todos.length > 0}
+              onRefresh={() => fetchTodosByCategory(category)}
+              tintColor={colors.primary}
+              colors={[colors.primary]}
+            />
+          }
+          initialNumToRender={15}
+          maxToRenderPerBatch={10}
+        />
       )}
 
-      <FlatList
-        data={sortedTodos}
-        renderItem={renderTodo}
-        keyExtractor={keyExtractor}
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-        ListEmptyComponent={!loading ? ListEmptyComponent : null}
-        refreshControl={
-          <RefreshControl
-            refreshing={loading && todos.length > 0}
-            onRefresh={() => fetchTodosByCategory(category)}
-            tintColor={colors.primary}
-            colors={[colors.primary]}
-          />
-        }
-        initialNumToRender={15}
-        maxToRenderPerBatch={10}
+      <BottomNav 
+        navigation={navigation} 
+        currentScreen="TodoList" 
+        currentCategory={category}
       />
-
-      <BottomNav navigation={navigation} currentScreen="TodoList" />
     </View>
   );
 };
@@ -130,6 +158,12 @@ const styles = StyleSheet.create({
     fontFamily: fonts.displayBold,
     fontSize: fontSizes.subheader,
     color: colors.primary,
+  },
+  subtitle: {
+    fontFamily: fonts.regular,
+    fontSize: fontSizes.small,
+    color: colors.secondary,
+    marginTop: 4,
   },
   listContent: {
     flexGrow: 1,
@@ -160,4 +194,3 @@ const styles = StyleSheet.create({
 });
 
 export default TodoListScreen;
-

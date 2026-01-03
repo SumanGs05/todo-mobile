@@ -1,14 +1,24 @@
 import React, { useCallback } from 'react';
-import { View, FlatList, StyleSheet, Text, RefreshControl, ActivityIndicator } from 'react-native';
+import { View, FlatList, StyleSheet, Text, RefreshControl, ActivityIndicator, Animated } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { MotiView } from 'moti';
 import { useTodo } from '../context/TodoContext';
 import CategoryItem from '../components/CategoryItem';
 import BottomNav from '../components/BottomNav';
 import { colors, fonts, fontSizes, spacing } from '../constants/theme';
 
+const AnimatedFlatList = Animated.createAnimatedComponent(FlatList);
+
 const HomeScreen = ({ navigation }) => {
-  const { categories, loading, fetchCategories } = useTodo();
+  const { categories, loading, fetchCategories, deleteCategory } = useTodo();
+  const headerAnim = React.useRef(new Animated.Value(0)).current;
+
+  React.useEffect(() => {
+    Animated.timing(headerAnim, {
+      toValue: 1,
+      duration: 400,
+      useNativeDriver: true,
+    }).start();
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -20,13 +30,19 @@ const HomeScreen = ({ navigation }) => {
     navigation.navigate('TodoList', { category: categoryName });
   }, [navigation]);
 
+  const handleDeleteCategory = useCallback(async (categoryName) => {
+    await deleteCategory(categoryName);
+    fetchCategories();
+  }, [deleteCategory, fetchCategories]);
+
   const renderCategory = useCallback(({ item, index }) => (
     <CategoryItem
       category={item}
       index={index}
       onPress={handleCategoryPress}
+      onDelete={handleDeleteCategory}
     />
-  ), [handleCategoryPress]);
+  ), [handleCategoryPress, handleDeleteCategory]);
 
   const keyExtractor = useCallback((item) => item.name, []);
 
@@ -39,39 +55,47 @@ const HomeScreen = ({ navigation }) => {
 
   return (
     <View style={styles.container}>
-      <MotiView
-        from={{ opacity: 0, translateY: -20 }}
-        animate={{ opacity: 1, translateY: 0 }}
-        transition={{ type: 'timing', duration: 400 }}
-        style={styles.header}
+      <Animated.View 
+        style={[
+          styles.header,
+          {
+            opacity: headerAnim,
+            transform: [{
+              translateY: headerAnim.interpolate({
+                inputRange: [0, 1],
+                outputRange: [-15, 0],
+              })
+            }]
+          }
+        ]}
       >
         <Text style={styles.title}>Tasks</Text>
-      </MotiView>
+      </Animated.View>
 
-      {loading && categories.length === 0 && (
+      {loading && categories.length === 0 ? (
         <View style={styles.loadingContainer}>
           <ActivityIndicator color={colors.primary} size="small" />
         </View>
+      ) : (
+        <FlatList
+          data={categories}
+          renderItem={renderCategory}
+          keyExtractor={keyExtractor}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          ListEmptyComponent={ListEmptyComponent}
+          refreshControl={
+            <RefreshControl
+              refreshing={loading && categories.length > 0}
+              onRefresh={fetchCategories}
+              tintColor={colors.primary}
+              colors={[colors.primary]}
+            />
+          }
+          initialNumToRender={10}
+          maxToRenderPerBatch={10}
+        />
       )}
-
-      <FlatList
-        data={categories}
-        renderItem={renderCategory}
-        keyExtractor={keyExtractor}
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-        ListEmptyComponent={!loading ? ListEmptyComponent : null}
-        refreshControl={
-          <RefreshControl
-            refreshing={loading && categories.length > 0}
-            onRefresh={fetchCategories}
-            tintColor={colors.primary}
-            colors={[colors.primary]}
-          />
-        }
-        initialNumToRender={10}
-        maxToRenderPerBatch={10}
-      />
 
       <BottomNav navigation={navigation} currentScreen="Home" />
     </View>
@@ -122,4 +146,3 @@ const styles = StyleSheet.create({
 });
 
 export default HomeScreen;
-

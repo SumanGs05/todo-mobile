@@ -6,10 +6,10 @@ export const colors = {
   completed: '#444444',
   heatmap: {
     level0: '#1a1a1a',
-    level1: '#333333',
+    level1: '#3d3d3d',
     level2: '#666666',
     level3: '#999999',
-    level4: '#CCCCCC',
+    level4: '#FFFFFF',
   },
   progressRing: {
     outer: '#FFFFFF',
@@ -45,12 +45,11 @@ export const spacing = {
   safeAreaBottom: 20,
 };
 
-// Animation Configuration
+// Animation Configuration - Lightweight
 export const animations = {
-  staggerDelay: 50,
-  categoryStaggerDelay: 100,
-  completionDuration: 600,
+  staggerDelay: 30,
+  categoryStaggerDelay: 40,
+  completionDuration: 250,
 };
 
 export default { colors, fonts, fontSizes, spacing, animations };
-

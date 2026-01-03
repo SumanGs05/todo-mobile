@@ -3,18 +3,23 @@ const router = express.Router();
 const Todo = require('../models/Todo');
 const Activity = require('../models/Activity');
 
-// Get overall completion stats
+// Get overall completion stats (optional category filter)
 router.get('/stats', async (req, res) => {
   try {
+    const { category } = req.query;
+    
+    const filter = category ? { category } : {};
+    
     const [totalResult, completedResult] = await Promise.all([
-      Todo.countDocuments(),
-      Todo.countDocuments({ completed: true })
+      Todo.countDocuments(filter),
+      Todo.countDocuments({ ...filter, completed: true })
     ]);
 
     const stats = {
       total: totalResult,
       completed: completedResult,
-      percentage: totalResult > 0 ? Math.round((completedResult / totalResult) * 100) : 0
+      percentage: totalResult > 0 ? Math.round((completedResult / totalResult) * 100) : 0,
+      category: category || 'all'
     };
 
     res.json(stats);

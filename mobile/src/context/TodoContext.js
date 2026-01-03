@@ -14,12 +14,13 @@ export const useTodo = () => {
 export const TodoProvider = ({ children }) => {
   const [categories, setCategories] = useState([]);
   const [todos, setTodos] = useState([]);
-  const [stats, setStats] = useState({ total: 0, completed: 0, percentage: 0 });
+  const [stats, setStats] = useState({ total: 0, completed: 0, percentage: 0, category: 'all' });
   const [heatmap, setHeatmap] = useState([]);
   const [streak, setStreak] = useState(0);
   const [codingHours, setCodingHours] = useState({ hours: 0, target: 8 });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [selectedCategory, setSelectedCategory] = useState(null); // null = all categories
 
   const clearError = useCallback(() => setError(null), []);
 
@@ -104,10 +105,37 @@ export const TodoProvider = ({ children }) => {
     }
   }, [todos]);
 
-  // Fetch progress stats
-  const fetchStats = useCallback(async () => {
+  // Delete todo with optimistic update
+  const deleteTodo = useCallback(async (id) => {
+    const todo = todos.find((t) => t._id === id);
+    if (!todo) return;
+
+    setTodos((prev) => prev.filter((t) => t._id !== id));
+
     try {
-      const data = await progressApi.getStats();
+      await todoApi.deleteTodo(id);
+      setError(null);
+    } catch (err) {
+      setTodos((prev) => [...prev, todo]);
+      setError(err.message);
+    }
+  }, [todos]);
+
+  // Delete category (all todos in it)
+  const deleteCategory = useCallback(async (categoryName) => {
+    try {
+      await todoApi.deleteCategory(categoryName);
+      setCategories((prev) => prev.filter((c) => c.name !== categoryName));
+      setError(null);
+    } catch (err) {
+      setError(err.message);
+    }
+  }, []);
+
+  // Fetch progress stats (optional category filter)
+  const fetchStats = useCallback(async (category = null) => {
+    try {
+      const data = await progressApi.getStats(category);
       setStats(data);
     } catch (err) {
       setError(err.message);
@@ -145,11 +173,23 @@ export const TodoProvider = ({ children }) => {
   }, []);
 
   // Fetch all progress data
-  const fetchAllProgress = useCallback(async () => {
+  const fetchAllProgress = useCallback(async (category = null) => {
     setLoading(true);
-    await Promise.all([fetchStats(), fetchHeatmap(), fetchStreak(), fetchCodingHours()]);
+    setSelectedCategory(category);
+    await Promise.all([
+      fetchStats(category), 
+      fetchHeatmap(), 
+      fetchStreak(), 
+      fetchCodingHours()
+    ]);
     setLoading(false);
   }, [fetchStats, fetchHeatmap, fetchStreak, fetchCodingHours]);
+
+  // Select category for progress view
+  const selectProgressCategory = useCallback(async (category) => {
+    setSelectedCategory(category);
+    await fetchStats(category);
+  }, [fetchStats]);
 
   const value = {
     categories,
@@ -160,11 +200,15 @@ export const TodoProvider = ({ children }) => {
     codingHours,
     loading,
     error,
+    selectedCategory,
     fetchCategories,
     fetchTodosByCategory,
     createTodo,
     toggleTodo,
+    deleteTodo,
+    deleteCategory,
     fetchAllProgress,
+    selectProgressCategory,
     clearError,
   };
 
@@ -172,4 +216,3 @@ export const TodoProvider = ({ children }) => {
 };
 
 export default TodoContext;
-

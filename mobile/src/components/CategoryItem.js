@@ -1,28 +1,70 @@
-import React from 'react';
-import { Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { MotiView } from 'moti';
-import { colors, fonts, fontSizes, spacing, animations } from '../constants/theme';
+import React, { useCallback, useState } from 'react';
+import { Text, Pressable, StyleSheet, Vibration, Animated } from 'react-native';
+import DeleteModal from './DeleteModal';
+import { colors, fonts, fontSizes, spacing } from '../constants/theme';
 
-const CategoryItem = ({ category, index, onPress }) => {
+const CategoryItem = ({ category, index, onPress, onDelete }) => {
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const opacityAnim = React.useRef(new Animated.Value(0)).current;
+  const translateXAnim = React.useRef(new Animated.Value(-20)).current;
+
+  React.useEffect(() => {
+    Animated.parallel([
+      Animated.timing(opacityAnim, {
+        toValue: 1,
+        duration: 350,
+        delay: Math.min(index * 60, 300),
+        useNativeDriver: true,
+      }),
+      Animated.timing(translateXAnim, {
+        toValue: 0,
+        duration: 350,
+        delay: Math.min(index * 60, 300),
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, []);
+
+  const handleLongPress = useCallback(() => {
+    Vibration.vibrate(50);
+    setShowDeleteModal(true);
+  }, []);
+
+  const handleConfirmDelete = useCallback(() => {
+    setShowDeleteModal(false);
+    onDelete(category.name);
+  }, [category, onDelete]);
+
   return (
-    <MotiView
-      from={{ opacity: 0, translateX: -20 }}
-      animate={{ opacity: 1, translateX: 0 }}
-      transition={{
-        type: 'timing',
-        duration: 400,
-        delay: index * animations.categoryStaggerDelay,
-      }}
-    >
-      <TouchableOpacity
-        onPress={() => onPress(category.name)}
-        activeOpacity={0.7}
-        style={styles.container}
+    <>
+      <Animated.View
+        style={{
+          opacity: opacityAnim,
+          transform: [{ translateX: translateXAnim }],
+        }}
       >
-        <Text style={styles.name}>{category.name}</Text>
-        <Text style={styles.count}>{category.pending}</Text>
-      </TouchableOpacity>
-    </MotiView>
+        <Pressable
+          onPress={() => onPress(category.name)}
+          onLongPress={handleLongPress}
+          delayLongPress={400}
+          style={({ pressed }) => [
+            styles.container,
+            pressed && styles.pressed
+          ]}
+        >
+          <Text style={styles.name}>{category.name}</Text>
+          <Text style={styles.count}>{category.pending}</Text>
+        </Pressable>
+      </Animated.View>
+
+      <DeleteModal
+        visible={showDeleteModal}
+        title="Delete Task"
+        message={`Delete "${category.name}" and all ${category.total} todos?`}
+        onCancel={() => setShowDeleteModal(false)}
+        onConfirm={handleConfirmDelete}
+      />
+    </>
   );
 };
 
@@ -33,6 +75,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: spacing.listItemVertical,
     paddingHorizontal: spacing.screenPadding,
+  },
+  pressed: {
+    opacity: 0.7,
   },
   name: {
     fontFamily: fonts.regular,
@@ -47,4 +92,3 @@ const styles = StyleSheet.create({
 });
 
 export default React.memo(CategoryItem);
-
