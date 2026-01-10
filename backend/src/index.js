@@ -1,4 +1,4 @@
-require('dotenv').config({ path: './config.env' });
+require('dotenv').config();
 
 const express = require('express');
 const cors = require('cors');
@@ -6,6 +6,7 @@ const bodyParser = require('body-parser');
 const compression = require('compression');
 
 const connectDB = require('./config/database');
+const { connectRedis } = require('./config/redis');
 const todosRouter = require('./routes/todos');
 const progressRouter = require('./routes/progress');
 
@@ -48,6 +49,7 @@ app.use((req, res) => {
 const startServer = async () => {
   try {
     await connectDB();
+    await connectRedis();
     
     app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
@@ -59,3 +61,4 @@ const startServer = async () => {
 };
 
 startServer();
+
