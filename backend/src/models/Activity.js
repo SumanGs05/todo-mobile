@@ -1,10 +1,14 @@
 const mongoose = require('mongoose');
 
 const activitySchema = new mongoose.Schema({
+  userId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    required: [true, 'User ID is required'],
+  },
   date: {
     type: String,
     required: true,
-    unique: true,
     match: [/^\d{4}-\d{2}-\d{2}$/, 'Date must be in YYYY-MM-DD format']
   },
   count: {
@@ -21,8 +25,8 @@ const activitySchema = new mongoose.Schema({
   timestamps: true
 });
 
-// Index for faster queries
-activitySchema.index({ date: -1 });
+// Compound unique index - each user has one activity per date
+activitySchema.index({ userId: 1, date: 1 }, { unique: true });
+activitySchema.index({ userId: 1, date: -1 });
 
 module.exports = mongoose.model('Activity', activitySchema);
-

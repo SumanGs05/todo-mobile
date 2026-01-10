@@ -2,13 +2,20 @@ const express = require('express');
 const router = express.Router();
 const Todo = require('../models/Todo');
 const Activity = require('../models/Activity');
+const { protect } = require('../middleware/auth');
 
-// Get overall completion stats (optional category filter)
+// All routes are protected
+router.use(protect);
+
+// Get overall completion stats for current user (optional category filter)
 router.get('/stats', async (req, res) => {
   try {
     const { category } = req.query;
     
-    const filter = category ? { category } : {};
+    const filter = { userId: req.user._id };
+    if (category) {
+      filter.category = category;
+    }
     
     const [totalResult, completedResult] = await Promise.all([
       Todo.countDocuments(filter),
@@ -29,7 +36,7 @@ router.get('/stats', async (req, res) => {
   }
 });
 
-// Get 365 days of activity data for heatmap
+// Get 365 days of activity data for heatmap for current user
 router.get('/heatmap', async (req, res) => {
   try {
     // Get date 365 days ago
@@ -37,8 +44,9 @@ router.get('/heatmap', async (req, res) => {
     startDate.setDate(startDate.getDate() - 364);
     const startDateStr = startDate.toISOString().split('T')[0];
 
-    // Fetch activity data
+    // Fetch activity data for current user
     const activities = await Activity.find({
+      userId: req.user._id,
       date: { $gte: startDateStr }
     }).lean();
 
@@ -71,11 +79,14 @@ router.get('/heatmap', async (req, res) => {
   }
 });
 
-// Get current streak
+// Get current streak for current user
 router.get('/streak', async (req, res) => {
   try {
-    // Get all activities sorted by date descending
-    const activities = await Activity.find({ count: { $gt: 0 } })
+    // Get all activities for current user sorted by date descending
+    const activities = await Activity.find({ 
+      userId: req.user._id,
+      count: { $gt: 0 } 
+    })
       .sort({ date: -1 })
       .lean();
 
@@ -99,7 +110,6 @@ router.get('/streak', async (req, res) => {
     let expectedDate = new Date(activities[0].date);
     
     for (const activity of activities) {
-      const activityDate = new Date(activity.date);
       const expectedDateStr = expectedDate.toISOString().split('T')[0];
       
       if (activity.date === expectedDateStr) {
@@ -117,12 +127,15 @@ router.get('/streak', async (req, res) => {
   }
 });
 
-// Get daily coding hours
+// Get daily coding hours for current user
 router.get('/coding-hours', async (req, res) => {
   try {
     const today = new Date().toISOString().split('T')[0];
 
-    const activity = await Activity.findOne({ date: today }).lean();
+    const activity = await Activity.findOne({ 
+      userId: req.user._id,
+      date: today 
+    }).lean();
     
     const result = {
       date: today,
@@ -137,7 +150,7 @@ router.get('/coding-hours', async (req, res) => {
   }
 });
 
-// Update coding hours (for tracking)
+// Update coding hours for current user
 router.post('/coding-hours', async (req, res) => {
   try {
     const { hours } = req.body;
@@ -148,7 +161,7 @@ router.post('/coding-hours', async (req, res) => {
     }
 
     const activity = await Activity.findOneAndUpdate(
-      { date: today },
+      { userId: req.user._id, date: today },
       { $set: { codingHours: hours } },
       { upsert: true, new: true }
     );
@@ -161,4 +174,3 @@ router.post('/coding-hours', async (req, res) => {
 });
 
 module.exports = router;
-

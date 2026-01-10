@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, ActivityIndicator, StyleSheet, StatusBar } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { AuthProvider } from './src/context/AuthContext';
 import { TodoProvider } from './src/context/TodoContext';
 import AppNavigator from './src/navigation/AppNavigator';
 import { useFonts } from './src/hooks/useFonts';
@@ -23,9 +24,11 @@ export default function App() {
   return (
     <GestureHandlerRootView style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor={colors.background} />
-      <TodoProvider>
-        <AppNavigator />
-      </TodoProvider>
+      <AuthProvider>
+        <TodoProvider>
+          <AppNavigator />
+        </TodoProvider>
+      </AuthProvider>
     </GestureHandlerRootView>
   );
 }
@@ -47,4 +50,3 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
 });
-

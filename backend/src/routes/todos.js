@@ -2,11 +2,16 @@ const express = require('express');
 const router = express.Router();
 const Todo = require('../models/Todo');
 const Activity = require('../models/Activity');
+const { protect } = require('../middleware/auth');
 
-// Get all categories with todo counts
+// All routes are protected
+router.use(protect);
+
+// Get all categories with todo counts for current user
 router.get('/categories', async (req, res) => {
   try {
     const categories = await Todo.aggregate([
+      { $match: { userId: req.user._id } },
       {
         $group: {
           _id: '$category',
@@ -35,12 +40,12 @@ router.get('/categories', async (req, res) => {
   }
 });
 
-// Get all todos in a category
+// Get all todos in a category for current user
 router.get('/category/:name', async (req, res) => {
   try {
     const { name } = req.params;
 
-    const todos = await Todo.find({ category: name })
+    const todos = await Todo.find({ userId: req.user._id, category: name })
       .sort({ completed: 1, createdAt: -1 })
       .lean();
 
@@ -51,7 +56,7 @@ router.get('/category/:name', async (req, res) => {
   }
 });
 
-// Create new todo
+// Create new todo for current user
 router.post('/', async (req, res) => {
   try {
     const { title, category } = req.body;
@@ -61,6 +66,7 @@ router.post('/', async (req, res) => {
     }
 
     const todo = new Todo({
+      userId: req.user._id,
       title: title.trim(),
       category: category?.trim() || 'General'
     });
@@ -79,7 +85,7 @@ router.patch('/:id/toggle', async (req, res) => {
   try {
     const { id } = req.params;
 
-    const todo = await Todo.findById(id);
+    const todo = await Todo.findOne({ _id: id, userId: req.user._id });
     if (!todo) {
       return res.status(404).json({ error: 'Todo not found' });
     }
@@ -90,18 +96,17 @@ router.patch('/:id/toggle', async (req, res) => {
 
     await todo.save();
 
-    // Update activity count
+    // Update activity count for current user
+    const today = new Date().toISOString().split('T')[0];
     if (todo.completed && !wasCompleted) {
-      const today = new Date().toISOString().split('T')[0];
       await Activity.findOneAndUpdate(
-        { date: today },
+        { userId: req.user._id, date: today },
         { $inc: { count: 1 } },
         { upsert: true }
       );
     } else if (!todo.completed && wasCompleted) {
-      const today = new Date().toISOString().split('T')[0];
       await Activity.findOneAndUpdate(
-        { date: today },
+        { userId: req.user._id, date: today },
         { $inc: { count: -1 } },
         { upsert: true }
       );
@@ -119,7 +124,7 @@ router.delete('/:id', async (req, res) => {
   try {
     const { id } = req.params;
 
-    const todo = await Todo.findByIdAndDelete(id);
+    const todo = await Todo.findOneAndDelete({ _id: id, userId: req.user._id });
     if (!todo) {
       return res.status(404).json({ error: 'Todo not found' });
     }
@@ -131,12 +136,12 @@ router.delete('/:id', async (req, res) => {
   }
 });
 
-// Delete all todos in a category
+// Delete all todos in a category for current user
 router.delete('/category/:name', async (req, res) => {
   try {
     const { name } = req.params;
 
-    const result = await Todo.deleteMany({ category: name });
+    const result = await Todo.deleteMany({ userId: req.user._id, category: name });
     
     res.json({ 
       message: `Deleted ${result.deletedCount} todos from category "${name}"`,
@@ -149,4 +154,3 @@ router.delete('/category/:name', async (req, res) => {
 });
 
 module.exports = router;
-

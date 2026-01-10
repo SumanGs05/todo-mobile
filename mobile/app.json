@@ -20,7 +20,7 @@
       "android"
     ],
     "extra": {
-      "apiUrl": "http://192.168.1.9:3000/api"
+      "apiUrl": "http://192.168.1.14:3000/api"
     },
     "plugins": [
       "expo-asset",
