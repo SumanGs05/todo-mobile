@@ -45,11 +45,12 @@ export const todoApi = {
   createTodo: (title, category) => api.post('/todos', { title, category }),
   toggleTodo: (id) => api.patch(`/todos/${id}/toggle`),
   deleteTodo: (id) => api.delete(`/todos/${id}`),
+  deleteCategory: (category) => api.delete(`/todos/category/${encodeURIComponent(category)}`),
 };
 
 // Progress API
 export const progressApi = {
-  getStats: () => api.get('/progress/stats'),
+  getStats: (category) => api.get('/progress/stats', { params: category ? { category } : {} }),
   getHeatmap: () => api.get('/progress/heatmap'),
   getStreak: () => api.get('/progress/streak'),
   getCodingHours: () => api.get('/progress/coding-hours'),
