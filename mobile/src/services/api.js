@@ -3,7 +3,7 @@ import Constants from 'expo-constants';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // API URL Configuration
-const API_BASE_URL = Constants.expoConfig?.extra?.apiUrl || 'http://10.0.2.2:3000/api';
+const API_BASE_URL = Constants.expoConfig?.extra?.apiUrl ;
 
 const api = axios.create({
   baseURL: API_BASE_URL,
