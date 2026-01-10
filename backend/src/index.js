@@ -1,4 +1,4 @@
-require('dotenv').config({ path: './config.env' });
+require('dotenv').config(); 
 
 const express = require('express');
 const cors = require('cors');
@@ -16,7 +16,7 @@ const PORT = process.env.PORT || 3000;
 
 // Middleware
 app.use(cors({
-  origin: true, // Allow all origins for mobile app
+  origin: true, 
   credentials: true, // Allow cookies
 }));
 app.use(compression());
